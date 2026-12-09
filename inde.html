@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KARTOUZO // ACCÈS RESTREINT</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Playfair+Display:ital,wght@1,900&display=swap');
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --red: #ff0000;
+  --red-dark: #550000;
+  --bg: #000000;
+  --green: #00ff00;
+  --gold: #d4af37;
+}
+
+body {
+  margin: 0; min-height: 100vh; padding: 20px;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--bg); color: #fff;
+  font-family: 'Share Tech Mono', monospace;
+  overflow: hidden; position: relative;
+}
+
+/* --- L'IMAGE DE FOND --- */
+.bg-image {
+  position: fixed; inset: 0; z-index: -2;
+  background-image: url('https://i.ibb.co/3s6y7Z1/expendables.jpg'); 
+  background-size: cover; background-position: center; background-repeat: no-repeat;
+  filter: brightness(0.15) contrast(1.5) grayscale(40%) sepia(50%) hue-rotate(320deg);
+}
+
+.grid-overlay {
+  position: fixed; inset: 0; z-index: -1;
+  background-image: 
+    linear-gradient(rgba(255, 0, 0, 0.1) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 0, 0, 0.1) 1px, transparent 1px);
+  background-size: 40px 40px;
+  animation: gridPan 5s linear infinite;
+  pointer-events: none;
+}
+@keyframes gridPan { 0% { background-position: 0 0; } 100% { background-position: 40px 40px; } }
+
+.scanline {
+  position: fixed; top: 0; left: 0; width: 100%; height: 4px;
+  background: rgba(255, 0, 0, 0.8); box-shadow: 0 0 30px var(--red);
+  animation: scanDown 3s linear infinite; z-index: 10; pointer-events: none; opacity: 0.6;
+}
+@keyframes scanDown { 0% { top: -10px; } 100% { top: 100vh; } }
+
+/* --- CONTENEUR --- */
+.container {
+  width: 100%; max-width: 480px;
+  background: rgba(5, 0, 0, 0.9);
+  border: 1px solid var(--red-dark);
+  box-shadow: 0 0 50px rgba(255, 0, 0, 0.4), inset 0 0 30px rgba(255, 0, 0, 0.2);
+  padding: 40px 30px;
+  position: relative; text-align: center;
+  animation: fadeIn 1s ease; backdrop-filter: blur(8px);
+}
+@keyframes fadeIn { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: scale(1); } }
+
+.corner { position: absolute; width: 30px; height: 30px; border: 2px solid var(--red); opacity: 1; box-shadow: 0 0 10px var(--red); }
+.tl { top: -2px; left: -2px; border-right: none; border-bottom: none; }
+.tr { top: -2px; right: -2px; border-left: none; border-bottom: none; }
+.bl { bottom: -2px; left: -2px; border-right: none; border-top: none; }
+.br { bottom: -2px; right: -2px; border-left: none; border-top: none; }
+
+.title {
+  font-size: 24px; color: var(--red); letter-spacing: 6px;
+  text-transform: uppercase; text-shadow: 0 0 15px var(--red), 0 0 30px var(--red-dark);
+  margin-bottom: 25px; border-bottom: 1px solid var(--red-dark); padding-bottom: 15px;
+  animation: titleGlitch 3s infinite;
+}
+@keyframes titleGlitch {
+  0%, 100% { transform: translate(0); }
+  20% { transform: translate(-2px, 2px); }
+  40% { transform: translate(-2px, -2px); }
+  60% { transform: translate(2px, 2px); }
+  80% { transform: translate(2px, -2px); }
+}
+
+/* --- ÉCRAN DE CONNEXION --- */
+#login-screen { display: flex; flex-direction: column; gap: 15px; }
+#main-screen { display: none; }
+
+.lock-icon {
+  font-size: 50px; color: var(--red); margin-bottom: 10px;
+  animation: pulse 2s infinite;
+}
+@keyframes pulse { 0%, 100% { opacity: 0.7; } 50% { opacity: 1; text-shadow: 0 0 20px var(--red); } }
+
+.ribbon-container { margin-bottom: 30px; position: relative; display: inline-block; }
+.ribbon {
+  font-family: 'Playfair Display', serif; font-style: italic; font-size: 30px; font-weight: 900;
+  color: var(--gold); text-shadow: 3px 3px 0px #000, 0 0 20px rgba(212, 175, 55, 0.7);
+  letter-spacing: 3px; border-bottom: 2px solid var(--gold); padding-bottom: 5px;
+}
+.ribbon-sub {
+  font-family: 'Share Tech Mono', monospace; color: #fff; font-size: 16px;
+  letter-spacing: 10px; margin-top: 5px; text-transform: uppercase; opacity: 0.9;
+}
+
+.input-group { display: flex; flex-direction: column; gap: 20px; }
+
+input {
+  width: 100%; padding: 18px; background: rgba(0,0,0,0.9);
+  border: 1px solid #444; color: var(--red); font-family: inherit; font-size: 20px;
+  text-align: center; letter-spacing: 3px; outline: none; transition: all 0.3s;
+}
+input:focus { border-color: var(--red); box-shadow: 0 0 25px rgba(255,0,0,0.6); background: #000; }
+
+button.btn {
+  padding: 20px; background: var(--red-dark); color: #fff;
+  border: 1px solid var(--red); font-family: inherit; font-size: 20px;
+  letter-spacing: 4px; cursor: pointer; text-transform: uppercase;
+  transition: all 0.3s; position: relative; overflow: hidden; font-weight: bold;
+  box-shadow: 0 0 20px rgba(255,0,0,0.3);
+}
+button.btn:hover:not(:disabled) { background: var(--red); box-shadow: 0 0 40px var(--red); letter-spacing: 6px; }
+button.btn:active:not(:disabled) { transform: scale(0.95); }
+
+/* --- ANIMATION DE CHARGEMENT --- */
+.loader-zone { display: none; margin-top: 20px; }
+
+.radar-container {
+  width: 150px; height: 150px; border-radius: 50%;
+  border: 2px solid rgba(255, 0, 0, 0.3); margin: 0 auto 20px; position: relative;
+  box-shadow: 0 0 30px rgba(255, 0, 0, 0.2), inset 0 0 20px rgba(255, 0, 0, 0.2); overflow: hidden;
+}
+.radar-line {
+  position: absolute; top: 50%; left: 50%; width: 50%; height: 2px;
+  background: var(--red); transform-origin: left center;
+  animation: spin 1s linear infinite; box-shadow: 0 0 10px var(--red);
+}
+.radar-cross { position: absolute; top: 0; left: 50%; width: 1px; height: 100%; background: rgba(255,0,0,0.3); }
+.radar-cross-h { position: absolute; top: 50%; left: 0; width: 100%; height: 1px; background: rgba(255,0,0,0.3); }
+@keyframes spin { 100% { transform: rotate(360deg); } }
+
+.terminal-text {
+  color: var(--green); font-size: 12px; text-align: left;
+  height: 80px; overflow: hidden; margin-bottom: 15px;
+  background: rgba(0,0,0,0.8); border: 1px solid #333; padding: 10px; font-family: 'Share Tech Mono', monospace;
+}
+
+.progress-container { width: 100%; margin-bottom: 10px; }
+.progress-bar-bg { width: 100%; height: 8px; background: #222; border-radius: 4px; overflow: hidden; }
+.progress-bar-fill {
+  height: 100%; width: 0%; background: linear-gradient(90deg, var(--red-dark), var(--red));
+  box-shadow: 0 0 15px var(--red); transition: width 0.1s linear;
+}
+.percent-text {
+  font-size: 28px; color: var(--red); font-weight: bold; text-shadow: 0 0 15px var(--red);
+  margin-top: 10px; letter-spacing: 2px;
+}
+
+/* --- SUCCÈS --- */
+.success-zone { display: none; animation: flashIn 0.5s ease; }
+@keyframes flashIn { 0% { opacity: 0; filter: brightness(10); } 100% { opacity: 1; filter: brightness(1); } }
+.success-title {
+  font-size: 26px; color: #fff; text-shadow: 0 0 20px var(--red), 0 0 40px var(--red);
+  margin-bottom: 15px; letter-spacing: 3px; text-transform: uppercase; font-weight: bold;
+  background: var(--red); padding: 10px; border-radius: 5px;
+}
+.success-desc { color: #ccc; font-size: 15px; line-height: 1.8; }
+
+.shake { animation: shake 0.3s cubic-bezier(.36,.07,.19,.97) both infinite; }
+@keyframes shake {
+  10%, 90% { transform: translate3d(-2px, 0, 0); }
+  20%, 80% { transform: translate3d(4px, 0, 0); }
+  30%, 50%, 70% { transform: translate3d(-6px, 0, 0); }
+  40%, 60% { transform: translate3d(6px, 0, 0); }
+}
+
+.error-msg { color: var(--red); font-size: 12px; margin-top: 10px; text-transform: uppercase; letter-spacing: 2px; font-weight: bold; }
+</style>
+</head>
+<body>
+
+<div class="bg-image"></div>
+<div class="grid-overlay"></div>
+<div class="scanline"></div>
+
+<div class="container" id="mainContainer">
+  <div class="corner tl"></div><div class="corner tr"></div>
+  <div class="corner bl"></div><div class="corner br"></div>
+
+  <!-- ÉCRAN DE CONNEXION -->
+  <div id="login-screen">
+    <div class="lock-icon">🔒</div>
+    <div class="title">IDENTIFICATION</div>
+    
+    <input type="text" id="agentName" placeholder="NOM D'AGENT" autocomplete="off">
+    <input type="password" id="accessCode" placeholder="CODE D'ACCÈS" autocomplete="off">
+    
+    <button class="btn" onclick="checkAccess()">SE CONNECTER</button>
+    <div id="errorMsg" class="error-msg"></div>
+  </div>
+
+  <!-- ÉCRAN PRINCIPAL -->
+  <div id="main-screen">
+    <div class="title">PROTOCOL ZORIUS</div>
+    <div class="ribbon-container">
+      <div class="ribbon">KARTOUZO</div>
+      <div class="ribbon-sub">FRAGILISÉ</div>
+    </div>
+
+    <div class="input-group" id="inputGroup">
+      <input id="target" type="tel" placeholder="+243XXXXXXXXX" autocomplete="off">
+      <button class="btn" id="attackBtn" onclick="startAttack()">🚨 ATTAQUER</button>
+    </div>
+
+    <div class="loader-zone" id="loaderZone">
+      <div class="radar-container">
+        <div class="radar-cross"></div>
+        <div class="radar-cross-h"></div>
+        <div class="radar-line"></div>
+      </div>
+      <div class="terminal-text" id="terminal">
+        <div>> Initialisation du protocole...</div>
+      </div>
+      <div class="progress-container">
+        <div class="progress-bar-bg"><div class="progress-bar-fill" id="progressFill"></div></div>
+      </div>
+      <div class="percent-text" id="percentText">0%</div>
+    </div>
+
+    <div class="success-zone" id="successZone">
+      <div class="success-title">⚠️ CIBLE FRAGILISÉE</div>
+      <div class="success-desc">
+        Le protocole a atteint 100%.<br><br>
+        Les signalements ont été transmis.<br>
+        <b>La cible est maintenant sous surveillance.</b>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ⚠️ TES CLÉS EMAILJS
+const EMAILJS_PUBLIC_KEY = "y5yGgZ7M0kQe9e3dx";
+const EMAILJS_SERVICE_ID = "service_61x1i2b";
+const EMAILJS_TEMPLATE_ID = "template_3502x3l";
+const MON_EMAIL = "kartouzogospel@gmail.com";
+const SUPPORT_EMAIL = "Abuse@WhatsApp.com"; 
+const NB_EMAILS = 5;
+
+emailjs.init(EMAILJS_PUBLIC_KEY);
+
+// 🔐 TES IDENTIFIANTS SECRETS
+const SECRET_NAME = "kartouzo";
+const SECRET_CODE = "kartouzo243";
+
+// --- LOGIQUE DE CONNEXION ---
+function checkAccess() {
+  const nameInput = document.getElementById("agentName").value.trim().toLowerCase();
+  const codeInput = document.getElementById("accessCode").value.trim();
+  const errorMsg = document.getElementById("errorMsg");
+  const loginScreen = document.getElementById("login-screen");
+  const mainScreen = document.getElementById("main-screen");
+
+  // Vérification du nom ET du code
+  if (nameInput === SECRET_NAME && codeInput === SECRET_CODE) {
+    // Accès autorisé
+    loginScreen.style.display = "none";
+    mainScreen.style.display = "block";
+  } else {
+    // Accès refusé
+    errorMsg.textContent = "❌ IDENTIFIANTS INCORRECTS. ACCÈS REFUSÉ.";
+    document.getElementById("agentName").value = "";
+    document.getElementById("accessCode").value = "";
+    
+    // Faire trembler l'écran de login
+    loginScreen.classList.add("shake");
+    setTimeout(() => loginScreen.classList.remove("shake"), 500);
+  }
+}
+
+// Permettre de valider avec la touche Entrée
+document.getElementById("accessCode").addEventListener("keypress", function(event) {
+  if (event.key === "Enter") {
+    checkAccess();
+  }
+});
+
+// --- LOGIQUE D'ATTAQUE ---
+async function startAttack() {
+  const target = document.getElementById("target").value.trim();
+  const inputGroup = document.getElementById("inputGroup");
+  const loaderZone = document.getElementById("loaderZone");
+  const successZone = document.getElementById("successZone");
+  const progressFill = document.getElementById("progressFill");
+  const percentText = document.getElementById("percentText");
+  const terminal = document.getElementById("terminal");
+  const container = document.getElementById("mainContainer");
+
+  if (!target) {
+    alert("Veuillez entrer un numéro cible.");
+    return;
+  }
+
+  inputGroup.style.display = "none";
+  loaderZone.style.display = "block";
+  container.classList.add("shake");
+
+  const codeLines = [
+    "> Connexion au serveur distant...",
+    "> Injection du payload...",
+    "> Contournement du pare-feu...",
+    "> Analyse des vulnérabilités...",
+    "> Exploitation de la faille 0-day...",
+    "> Fragilisation des défenses...",
+    "> Envoi des paquets de signalement..."
+  ];
+
+  let lineIndex = 0;
+  const terminalInterval = setInterval(() => {
+    const newLine = document.createElement("div");
+    newLine.textContent = codeLines[lineIndex % codeLines.length];
+    terminal.appendChild(newLine);
+    terminal.scrollTop = terminal.scrollHeight;
+    lineIndex++;
+  }, 300);
+
+  let successCount = 0;
+  const messageBody = `Numéro signalé : ${target}\n\nMotif : Comportement abusif / Spam.\n\n---\nKartouzo Protocol Zorius`;
+
+  for (let i = 1; i <= NB_EMAILS; i++) {
+    try {
+      await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
+        to_email: SUPPORT_EMAIL,
+        reply_to: MON_EMAIL,
+        from_email: MON_EMAIL,
+        phone: target,
+        message: messageBody,
+        subject: `Signalement Urgent [${i}/${NB_EMAILS}] — ${target}`,
+      });
+      successCount++;
+    } catch (err) {
+      console.error("Erreur d'envoi", err);
+    }
+  }
+
+  let progress = 0;
+  const progressInterval = setInterval(() => {
+    progress += Math.floor(Math.random() * 5) + 2;
+    if (progress > 100) progress = 100;
+    
+    progressFill.style.width = progress + "%";
+    percentText.textContent = progress + "%";
+
+    if (progress === 100) {
+      clearInterval(progressInterval);
+      clearInterval(terminalInterval);
+      
+      setTimeout(() => {
+        container.classList.remove("shake");
+        loaderZone.style.display = "none";
+        successZone.style.display = "block";
+      }, 800);
+    }
+  }, 100);
+}
+</script>
+</body>
+</html>
